@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mus entre colegas</title>
+<meta name="claude:search" content="Juego de mus online para cuatro jugadores con baraja española compartida. Un jugador crea la sala y los otros tres se unen con un código desde su móvil. Tapete verde, cartas españolas dibujadas, marcador de piedras y lances de grande, chica, pares y juego.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f4a29">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--felt:#145a32;--felt2:#0f4a29;--felt3:#0b3a20;--wine:#7a1f2b;--gold:#e0b23a;--ink:#f4f1e6;--mute:#b9cfbf;--card:#fffdf6;
+--oros:#c99400;--copas:#c62828;--espadas:#1f5fa8;--bastos:#2e7d32;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 50% 40%,var(--felt) 0%,var(--felt2) 60%,var(--felt3) 100%) fixed;color:var(--ink);
+font:16px/1.45 "Alegreya Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;
+padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none}
+h1,h2,.serif{font-family:Alegreya,Georgia,"Times New Roman",serif}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;min-height:46px;padding:0 16px;cursor:pointer;background:var(--ink);color:#1a2a20;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button.gold{background:var(--gold);color:#2a1d00}
+button.wine{background:var(--wine);color:#fff}
+button.ghost{background:rgba(255,255,255,.1);color:var(--ink)}
+input{font:inherit;font-size:18px;width:100%;min-height:50px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:var(--ink);padding:0 14px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<style>
+#home{max-width:460px;margin:0 auto;padding:28px 18px 40px;display:flex;flex-direction:column;gap:16px;min-height:100%}
+#home h1{font-size:46px;line-height:1.02;margin:6px 0 0;color:var(--ink)}
+#home h1 span{color:var(--gold)}
+#home p{margin:0;color:var(--mute)}
+.fan{height:150px;position:relative;margin:6px 0 4px}
+.fan svg{position:absolute;left:50%;top:10px;width:84px;height:126px;transform-origin:50% 120%;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.box{background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.box label{font-weight:700;font-size:15px;color:var(--mute)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 0}
+#codeIn{text-transform:uppercase;letter-spacing:.2em;font-weight:700;text-align:center}
+.small{font-size:14px;color:var(--mute)}
+</style>
+<section id="home">
+  <div class="fan" id="fan"></div>
+  <h1 class="serif">Mus entre <span>colegas</span></h1>
+  <p>Una baraja para los cuatro. Uno crea la sala, los otros tres entran con el código. Cada uno ve solo sus cartas.</p>
+  <div class="box">
+    <label for="nameIn">Tu nombre</label>
+    <input id="nameIn" maxlength="14" autocomplete="nickname" placeholder="Ej. Manu">
+  </div>
+  <button id="resumeBtn" class="gold hidden"></button>
+  <div class="box">
+    <button id="createBtn" class="gold">Crear sala (anfitrión)</button>
+    <div class="row">
+      <input id="codeIn" maxlength="4" placeholder="CÓDIGO" autocomplete="off" inputmode="latin">
+      <button id="joinBtn">Unirse</button>
+    </div>
+  </div>
+  <p class="small">Necesitáis internet en los cuatro móviles (vale datos o wifi). El anfitrión debe mantener la app abierta.</p>
+  <p id="homeErr" class="small" style="color:#ffb4a8"></p>
+</section>
+
+<style>
+#lobby{max-width:460px;margin:0 auto;padding:24px 18px 40px;display:flex;flex-direction:column;gap:16px}
+.code{font:800 64px/1 Alegreya,Georgia,serif;letter-spacing:.12em;color:var(--gold);text-align:center;margin:4px 0}
+.seats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.seatc{border-radius:14px;padding:12px;min-height:76px;background:rgba(0,0,0,.22);border:2px solid transparent;display:flex;flex-direction:column;gap:6px}
+.seatc.t0{border-color:rgba(224,178,58,.6)}.seatc.t1{border-color:rgba(255,255,255,.35)}
+.seatc b{font-size:18px}
+.seatc .tag{font-size:13px;color:var(--mute)}
+.seatc button{min-height:36px;font-size:14px;padding:0 10px}
+.cfg{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;background:rgba(0,0,0,.25);border-radius:12px;padding:3px}
+.seg button{background:transparent;color:var(--ink);min-height:40px;padding:0 12px}
+.seg button.on{background:var(--ink);color:#1a2a20}
+</style>
+<section id="lobby" class="hidden">
+  <div class="row" style="align-items:center"><h2 class="serif" style="margin:0;font-size:28px">Sala</h2><button id="leaveLobby" class="ghost" style="flex:none">Salir</button></div>
+  <div class="box" style="align-items:center">
+    <div class="small">Código de la sala</div>
+    <div class="code" id="lobbyCode">····</div>
+    <button id="copyBtn" class="ghost">Copiar enlace</button>
+    <div id="netState" class="small"></div>
+  </div>
+  <div class="small">Parejas: los de borde dorado juntos, los de borde blanco juntos. Se sientan en cruz.</div>
+  <div class="seats" id="seats"></div>
+  <div id="hostCfg" class="box hidden">
+    <div class="cfg"><span class="small" style="flex:1 1 100%">Reyes</span>
+      <div class="seg" id="segOcho"><button data-v="1">8 reyes</button><button data-v="0">4 reyes</button></div></div>
+    <div class="cfg"><span class="small" style="flex:1 1 100%">Partida a</span>
+      <div class="seg" id="segTarget"><button data-v="30">30</button><button data-v="40">40</button></div></div>
+    <button id="startBtn" class="gold" disabled>Empezar (faltan jugadores)</button>
+  </div>
+  <div id="waitMsg" class="small hidden" style="text-align:center">Esperando a que el anfitrión empiece…</div>
+</section>
+
+<style>
+#game{display:flex;flex-direction:column;min-height:100%;max-width:640px;margin:0 auto;padding:8px 10px 14px;gap:8px}
+.bar{display:flex;align-items:center;gap:8px}
+.score{flex:1;display:flex;gap:6px}
+.sc{flex:1;border-radius:12px;padding:6px 10px;background:rgba(0,0,0,.25);display:flex;align-items:baseline;gap:8px}
+.sc.us{box-shadow:inset 0 0 0 2px rgba(224,178,58,.7)}
+.sc span{font-size:13px;color:var(--mute)}
+.sc b{font:800 26px/1 Alegreya,Georgia,serif;margin-left:auto}
+.sc i{font-style:normal;font-size:12px;color:var(--gold)}
+.bar button{min-height:40px;padding:0 12px;font-size:14px}
+.table{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto auto;gap:6px;align-items:center}
+.seat{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border-radius:14px;position:relative;transition:background .2s}
+.seat.turn{background:rgba(224,178,58,.18);box-shadow:inset 0 0 0 2px var(--gold)}
+.seat .nm{font-weight:700;font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat .nm.mate{color:var(--gold)}
+.seat .badges{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;min-height:18px}
+.bd{font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.15)}
+.bd.mano{background:var(--gold);color:#2a1d00}
+.bd.off{background:#a33;color:#fff}
+.minis{display:flex;gap:2px}
+.minis svg{width:26px;height:39px}
+.minis.rev{flex-wrap:wrap;justify-content:center;max-width:100%}.minis.rev svg{width:34px;height:51px}#sLeft .minis.rev,#sRight .minis.rev{max-width:78px}
+.said{font-size:13px;font-weight:700;background:var(--ink);color:#1a2a20;border-radius:10px;padding:2px 8px;min-height:22px;white-space:nowrap}
+.said:empty{visibility:hidden}
+.said.hot{background:var(--gold)}
+.said.red{background:#e05050;color:#fff}
+#sTop{grid-column:2;grid-row:1}
+#sLeft{grid-column:1;grid-row:2}
+#sRight{grid-column:3;grid-row:2}
+.center{grid-column:2;grid-row:2;background:rgba(0,0,0,.22);border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
+.lances{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
+.ln{font-size:12px;padding:3px 6px;border-radius:8px;background:rgba(255,255,255,.08);color:var(--mute);line-height:1.15}
+.ln.cur{background:var(--gold);color:#2a1d00;font-weight:700}
+.ln.done{color:var(--ink);background:rgba(255,255,255,.16)}
+.ln small{display:block;font-size:10px}
+.phase{font:800 20px/1.1 Alegreya,Georgia,serif}
+.betl{font-size:14px;color:var(--ink)}
+.deck{font-size:12px;color:var(--mute)}
+.mine{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:4px}
+.myname{font-size:14px;color:var(--mute)}
+.myname.turn{color:var(--gold);font-weight:700}
+.hand{display:flex;gap:8px;justify-content:center;padding-top:16px}
+.hand .c{width:min(21vw,96px);aspect-ratio:2/3;position:relative;transition:transform .15s;cursor:default;filter:drop-shadow(0 5px 8px rgba(0,0,0,.35))}
+.hand .c svg{width:100%;height:100%;display:block}
+.hand.pick .c{cursor:pointer}
+.hand .c.sel{transform:translateY(-16px)}
+.hand .c.sel::after{content:"";position:absolute;inset:0;border-radius:8%;background:rgba(122,31,43,.45);box-shadow:inset 0 0 0 3px #ff7b7b}
+.info{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-size:14px}
+.info span{background:rgba(0,0,0,.25);padding:2px 10px;border-radius:10px}
+.acts{display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:6px}
+.acts .row button{min-height:52px;font-size:17px}
+.amts{display:flex;gap:6px;justify-content:center;align-items:center}
+.amts button{min-height:40px;min-width:46px;padding:0 8px;background:rgba(255,255,255,.12);color:var(--ink)}
+.amts button.on{background:var(--ink);color:#1a2a20}
+.wait{text-align:center;color:var(--mute);padding:10px 0;font-size:15px}
+.conteo{background:rgba(0,0,0,.28);border-radius:14px;padding:10px 12px}
+.conteo table{width:100%;border-collapse:collapse;font-size:14px}
+.conteo td{padding:4px 2px;border-top:1px solid rgba(255,255,255,.1)}
+.conteo td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+.win{font:800 26px/1.1 Alegreya,Georgia,serif;color:var(--gold);text-align:center}
+details{font-size:13px;color:var(--mute)}
+details summary{cursor:pointer;padding:6px 0;min-height:30px}
+details ol{margin:0;padding-left:20px;max-height:180px;overflow:auto}
+#banner{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);background:#a33;color:#fff;padding:8px 14px;border-radius:12px;font-weight:700;font-size:14px;z-index:20;max-width:92vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);transform:translateX(-50%);background:var(--ink);color:#1a2a20;padding:10px 16px;border-radius:12px;font-weight:700;z-index:20;max-width:92vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+@media (min-width:560px){.minis svg{width:32px;height:48px}.minis.rev svg{width:44px;height:66px}#sLeft .minis.rev,#sRight .minis.rev{max-width:100px}}
+</style>
+<section id="game" class="hidden">
+  <div class="bar">
+    <div class="score">
+      <div class="sc us"><span>Nosotros</span><i id="gUs"></i><b id="pUs">0</b></div>
+      <div class="sc"><span>Ellos</span><i id="gThem"></i><b id="pThem">0</b></div>
+    </div>
+    <button id="menuBtn" class="ghost">Salir</button>
+  </div>
+  <div class="table">
+    <div class="seat" id="sTop"></div>
+    <div class="seat" id="sLeft"></div>
+    <div class="center" id="center"></div>
+    <div class="seat" id="sRight"></div>
+  </div>
+  <div class="mine">
+    <div class="said" id="mySaid"></div>
+    <div class="hand" id="hand"></div>
+    <div class="myname" id="myName"></div>
+    <div class="info" id="info"></div>
+  </div>
+  <div class="acts" id="acts"></div>
+  <details id="logBox"><summary>Historial</summary><ol id="log"></ol></details>
+</section>
+
+<div id="banner" class="hidden"></div>
+<div id="toast" class="hidden"></div>
+
+<script src="peerjs.min.js"></script>
+<script src="mus.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
